@@ -74,8 +74,9 @@ async function syncProfile(profile: SyncableProfile): Promise<void> {
     }
 
     db.runSync(
-      'INSERT OR REPLACE INTO sync_state (id, next_page_token, sync_status) VALUES (?, ?, ?)',
-      [profile.id, result.nextPageToken ?? null, 'idle'],
+      `INSERT INTO sync_state (id, next_page_token, sync_status) VALUES (?, ?, 'idle')
+       ON CONFLICT(id) DO UPDATE SET next_page_token = excluded.next_page_token, sync_status = 'idle'`,
+      [profile.id, result.nextPageToken ?? null],
     );
 
     db.runSync(
