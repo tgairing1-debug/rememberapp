@@ -1,25 +1,67 @@
 {
   "expo": {
-    "name": "RememberApp",
-    "slug": "RememberApp",
+    "name": "Remember",
+    "slug": "remember-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "scheme": "rememberapp",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1a1a2e"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.Jakeyboy.rememberapp",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Remember needs access to your photos to find and display pictures of your loved ones.",
+        "NSPhotoLibraryAddUsageDescription": "Remember saves montage videos to your photo library.",
+        "NSMicrophoneUsageDescription": "Remember uses the microphone to record your memories.",
+        "NSCameraUsageDescription": "Remember uses the camera to add new photos of your loved ones."
+      }
     },
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+      "package": "com.jakeyboy.rememberapp",
+      "permissions": [
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
+        "RECORD_AUDIO",
+        "WRITE_EXTERNAL_STORAGE"
+      ]
     },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow Remember to access your photos.",
+          "savePhotosPermission": "Allow Remember to save montage videos.",
+          "isAccessMediaLocationEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#c084fc"
+        }
+      ],
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.1025188291674-cdil5v3ld4gpcgp2se0j05rvuso455td"
+        }
+      ]
+    ],
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro",
+      "output": "single"
+    },
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
