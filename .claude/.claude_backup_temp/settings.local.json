@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//e/Claude Code Projects/**)",
+      "Bash(npx create-expo-app@latest RememberApp --template blank-typescript)",
+      "Bash(Get-ChildItem -Force \"E:\\\\Claude Code Projects\\\\RememberApp\")",
+      "Bash(npx create-expo-app@latest . --template blank-typescript)"
+    ]
+  }
+}

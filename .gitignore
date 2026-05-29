@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Google credentials (contain secrets — never commit)
+GoogleService-Info.plist
+google-services.json
