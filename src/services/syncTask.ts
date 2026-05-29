@@ -1,7 +1,6 @@
 import * as TaskManager from 'expo-task-manager';
 import * as BackgroundFetch from 'expo-background-fetch';
 import { randomUUID } from 'expo-crypto';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { fetchMediaItems } from './googlePhotos';
 import db from '@db/schema';
 
@@ -30,8 +29,9 @@ async function syncProfile(profile: SyncableProfile): Promise<void> {
   );
 
   db.runSync(
-    'INSERT OR REPLACE INTO sync_state (id, sync_status) VALUES (?, ?)',
-    [profile.id, 'syncing'],
+    `INSERT INTO sync_state (id, sync_status) VALUES (?, 'syncing')
+     ON CONFLICT(id) DO UPDATE SET sync_status = 'syncing'`,
+    [profile.id],
   );
 
   try {
@@ -47,10 +47,13 @@ async function syncProfile(profile: SyncableProfile): Promise<void> {
         : null;
 
       db.runSync(
-        `INSERT OR IGNORE INTO media_items
+        `INSERT INTO media_items
           (id, loved_one_id, source, external_id, media_type, remote_url,
            thumbnail_uri, taken_at, duration_sec, width, height, is_favorite, synced_at)
-         VALUES (?, ?, 'google_photos', ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+         SELECT ?, ?, 'google_photos', ?, ?, ?, ?, ?, ?, ?, ?, 0, ?
+         WHERE NOT EXISTS (
+           SELECT 1 FROM media_items WHERE external_id = ? AND loved_one_id = ?
+         )`,
         [
           randomUUID(),
           profile.id,
@@ -63,6 +66,9 @@ async function syncProfile(profile: SyncableProfile): Promise<void> {
           parseInt(item.mediaMetadata.width, 10),
           parseInt(item.mediaMetadata.height, 10),
           new Date().toISOString(),
+          // WHERE NOT EXISTS params:
+          item.id,
+          profile.id,
         ],
       );
     }
