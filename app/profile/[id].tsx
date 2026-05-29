@@ -34,6 +34,7 @@ export default function ProfileScreen() {
   const [heroMedia, setHeroMedia] = useState<MediaRow | null>(null);
   const [showPicker, setShowPicker] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   function loadProfile() {
     if (!db || !id) return;
@@ -44,6 +45,7 @@ export default function ProfileScreen() {
       [id],
     );
     setProfile(row ?? null);
+    setLoaded(true);
 
     if (row?.daily_photo_id) {
       const media = db.getFirstSync<MediaRow>(
@@ -56,18 +58,42 @@ export default function ProfileScreen() {
     }
   }
 
-  useFocusEffect(useCallback(() => { loadProfile(); }, [id]));
+  useFocusEffect(
+    useCallback(() => {
+      if (!db || !id) return;
+      const row = db.getFirstSync<ProfileRow>(
+        `SELECT id, display_name, google_photos_album_id, google_photos_album_name,
+                daily_photo_id, daily_photo_date, last_synced_at
+         FROM loved_ones WHERE id = ?`,
+        [id],
+      );
+      setProfile(row ?? null);
+      setLoaded(true);
+
+      if (row?.daily_photo_id) {
+        const media = db.getFirstSync<MediaRow>(
+          'SELECT remote_url, thumbnail_uri FROM media_items WHERE id = ?',
+          [row.daily_photo_id],
+        );
+        setHeroMedia(media ?? null);
+      } else {
+        setHeroMedia(null);
+      }
+    }, [id]),
+  );
 
   async function handleAlbumSelect(album: GoogleAlbum) {
     if (!db || !id) return;
-    db.runSync(
-      'UPDATE loved_ones SET google_photos_album_id = ?, google_photos_album_name = ? WHERE id = ?',
-      [album.id, album.title, id],
-    );
     setShowPicker(false);
     setSyncing(true);
     try {
+      db.runSync(
+        'UPDATE loved_ones SET google_photos_album_id = ?, google_photos_album_name = ? WHERE id = ?',
+        [album.id, album.title, id],
+      );
       await runSyncNow(id);
+    } catch (e) {
+      console.warn('Album link failed', e);
     } finally {
       setSyncing(false);
       loadProfile();
@@ -75,10 +101,12 @@ export default function ProfileScreen() {
   }
 
   async function handleSyncNow() {
-    if (!id) return;
+    if (!id || !db) return;
     setSyncing(true);
     try {
       await runSyncNow(id);
+    } catch (e) {
+      console.warn('Sync failed', e);
     } finally {
       setSyncing(false);
       loadProfile();
@@ -94,10 +122,18 @@ export default function ProfileScreen() {
     loadProfile();
   }
 
-  if (!profile) {
+  if (!loaded) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color="#c084fc" />
+      </View>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <View style={styles.center}>
+        <Text style={{ color: '#888', fontSize: 15 }}>Profile not found.</Text>
       </View>
     );
   }
@@ -127,7 +163,7 @@ export default function ProfileScreen() {
           </>
         ) : (
           <View style={styles.heroPlaceholder}>
-            <Text style={styles.heroName}>{profile.display_name}</Text>
+            <Text style={styles.placeholderName}>{profile.display_name}</Text>
           </View>
         )}
       </View>
@@ -157,7 +193,7 @@ export default function ProfileScreen() {
                     : <Text style={styles.actionBtnText}>Sync now</Text>
                   }
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.actionBtn} onPress={handleUnlink}>
+                <TouchableOpacity style={styles.actionBtn} onPress={handleUnlink} disabled={syncing}>
                   <Text style={styles.actionBtnText}>Unlink</Text>
                 </TouchableOpacity>
               </View>
@@ -193,7 +229,7 @@ const styles = StyleSheet.create({
   heroImage: { ...StyleSheet.absoluteFill },
   heroOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0)',
+    backgroundColor: 'rgba(0,0,0,0.25)',
   },
   heroPlaceholder: {
     flex: 1, alignItems: 'center', justifyContent: 'center',
@@ -231,4 +267,5 @@ const styles = StyleSheet.create({
   },
   linkBtnText: { color: '#c084fc', fontSize: 13, fontWeight: '600' },
   notConnected: { color: '#888', fontSize: 12, lineHeight: 18 },
+  placeholderName: { color: '#fff', fontSize: 22, fontWeight: '700' },
 });
